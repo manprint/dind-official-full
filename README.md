@@ -231,7 +231,7 @@ La versione minimal mantiene la logica DinD, l'utente `alpine`, sudo, rclone, fu
 
 ## Variante Incus
 
-L'immagine `ghcr.io/manprint/dind-official-full-incus` esegue **Incus 7.6.0** al posto di `dockerd`: il container ospita container di sistema (Alpine, Debian, Ubuntu, Fedora…), con una web UI e un'API per OpenTofu/Terraform. Docker non gira nel container, ma si può installare dentro ogni istanza. Le sezioni *Variabili*, *Più istanze*, *Lock* e *Resilienza* di questo documento riguardano la variante Docker: per Incus valgono [README_INCUS.md](README_INCUS.md) e i suoi *Limiti invalicabili*.
+L'immagine `ghcr.io/manprint/dind-official-full-incus` esegue **Incus 7.7.0** al posto di `dockerd`: il container ospita container di sistema (Alpine, Debian, Ubuntu, Fedora…), con una web UI e un'API per OpenTofu/Terraform. Docker non gira nel container, ma si può installare dentro ogni istanza. Le sezioni *Variabili*, *Più istanze*, *Lock* e *Resilienza* di questo documento riguardano la variante Docker: per Incus valgono [README_INCUS.md](README_INCUS.md) e i suoi *Limiti invalicabili*.
 
 ```bash
 docker compose -f docker-compose.incus.yml up -d

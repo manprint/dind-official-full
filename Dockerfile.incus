@@ -1,7 +1,7 @@
 # Incus (system containers only, no VMs) inside a container. The daemon is built
 # from the release tarball: Alpine only packages the LTS line, and the upstream
 # release assets are client binaries only.
-ARG ALPINE_VERSION=3.24
+ARG ALPINE_VERSION=3.25
 
 FROM alpine:${ALPINE_VERSION} AS build
 # Release to build, e.g. 7.5.1. The tarball is checked against the release's
@@ -51,7 +51,7 @@ RUN set -eux; \
 FROM node:26-alpine AS ui
 # The node 26 image ships no corepack, hence no yarn; the lockfile is yarn v1.
 RUN npm install -g yarn@1.22.22
-ARG INCUS_UI_REF=260f9b426e8224547ba988eba425db335fd543a4
+ARG INCUS_UI_REF=0d7e37776e0b64c0ec6fd9202194913a20a9d651
 RUN apk add --no-cache git
 WORKDIR /src
 # vite.config.ts stamps the build with `git rev-parse`, so a checkout, not a tarball.

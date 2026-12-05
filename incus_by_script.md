@@ -14,7 +14,7 @@ Le misure citate vengono da un container `incus-env` (Incus 7.5.1, pool `dir`) s
 
 | Script | Immagine di default | Utente | Init | Pacchetti | Docker |
 |---|---|---|---|---|---|
-| `create_incus_alpine.sh` | `images:alpine/3.24` | `alpine` | OpenRC | `apk` | `docker` + `docker-cli-compose` (sempre quelli di Alpine) |
+| `create_incus_alpine.sh` | `images:alpine/3.25` | `alpine` | OpenRC | `apk` | `docker` + `docker-cli-compose` (sempre quelli di Alpine) |
 | `create_incus_debian13.sh` | `images:debian/13` | `debian` | systemd | `apt` | `docker-ce` dal repository ufficiale; ripiego `docker.io` + `docker-compose` |
 | `create_incus_ubuntu2404.sh` | `images:ubuntu/24.04` | `ubuntu` | systemd | `apt` | `docker-ce`; ripiego `docker.io` + `docker-compose-v2` |
 | `create_incus_ubuntu2604.sh` | `images:ubuntu/26.04` | `ubuntu` | systemd | `apt` | `docker-ce`; ripiego `docker.io` + `docker-compose-v2` |

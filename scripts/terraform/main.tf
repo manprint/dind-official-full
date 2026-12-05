@@ -8,7 +8,7 @@ locals {
   # Defaults of each template, as in the header of create_incus_<distro>.sh.
   # probe: the mirror the guest must resolve before it is provisioned.
   distros = {
-    alpine     = { image = "images:alpine/3.24", user = "alpine", probe = "dl-cdn.alpinelinux.org" }
+    alpine     = { image = "images:alpine/3.25", user = "alpine", probe = "dl-cdn.alpinelinux.org" }
     debian13   = { image = "images:debian/13", user = "debian", probe = "deb.debian.org" }
     ubuntu2404 = { image = "images:ubuntu/24.04", user = "ubuntu", probe = "archive.ubuntu.com" }
     ubuntu2604 = { image = "images:ubuntu/26.04", user = "ubuntu", probe = "archive.ubuntu.com" }

@@ -10,7 +10,7 @@
 # remote            = ""          # incus remote (incus remote list); "" = the default one
 # project           = ""
 # instance_name     = ""          # "" = <distro>-dev
-# instance_image    = ""          # "" = images:debian/13, images:alpine/3.24, ...
+# instance_image    = ""          # "" = images:debian/13, images:alpine/3.25, ...
 # instance_profiles = ["default"]
 
 # instance_storage_pool = ""      # "" = the profile's root disk

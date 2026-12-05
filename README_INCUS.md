@@ -2,13 +2,13 @@
 
 Variante dell'immagine che al posto di Docker esegue **Incus 7.7.0** (container di sistema, niente VM) dentro un container Docker: `Dockerfile.incus`, `entrypoint.incus.sh`, `docker-compose.incus.yml`, `tests/smoke.incus.sh`, `tests/templates.sh`. Rilasciata dalla stessa pipeline delle altre varianti.
 
-- Daemon `incusd` compilato dai sorgenti (7.7.0; Alpine 3.24 pacchettizza solo la 7.0.1 LTS), client `incus`, `fuidshift`.
+- Daemon `incusd` compilato dai sorgenti (7.7.0; Alpine 3.25 pacchettizza solo la 7.0.2 LTS), client `incus`, `fuidshift`.
 - **Client web ufficiale** (`incus-ui-canonical`), servito dal daemon su `https://HOST:8443/ui/` e, **senza nessun certificato nel browser**, su `http://HOST:8080/` tramite un proxy interno.
 - **API esposta** su 8443 (TLS, solo certificati client fidati): usabile da OpenTofu/Terraform.
 - Preseed al primo avvio: pool di storage `default`, bridge `incusbr0`, profilo `default`.
 - Stessa base della variante minimal: utente `alpine` + sudo, rclone, fuse, dotfile con prompt `alpine@host(env)(branch)`, `DIND_ENVIRONMENT_NAME`.
 - Nessun Docker dentro l'immagine (Docker si installa *dentro* le istanze, vedi sotto).
-- **Template per creare istanze** (Alpine 3.24, Debian 13, Ubuntu 24.04 e 26.04, Fedora 45) già pronte per lo sviluppo (utente, ssh, Docker, rclone/fuse, locale e tastiera italiani) in `/opt/incus-template/`: script bash e, in `terraform/`, lo stesso come template OpenTofu/Terraform. Vedi la sezione dedicata.
+- **Template per creare istanze** (Alpine 3.25, Debian 13, Ubuntu 24.04 e 26.04, Fedora 45) già pronte per lo sviluppo (utente, ssh, Docker, rclone/fuse, locale e tastiera italiani) in `/opt/incus-template/`: script bash e, in `terraform/`, lo stesso come template OpenTofu/Terraform. Vedi la sezione dedicata.
 - **OpenTofu 1.13.11** (`tofu`, con il completamento bash) e il provider `lxc/incus` 1.2.1 già installato: `tofu init` funziona offline.
 
 Guide operative, con tutte le impostazioni, le modifiche dopo la creazione e backup/restore delle istanze: **[incus_by_script.md](incus_by_script.md)** (script bash) e **[incus_by_terraform.md](incus_by_terraform.md)** (OpenTofu/Terraform).
@@ -212,7 +212,7 @@ Cinque script, già nell'immagine in `/opt/incus-template/` (proprietà `alpine`
 
 | Script | Immagine di default | Utente | Note |
 |---|---|---|---|
-| `create_incus_alpine.sh` | `images:alpine/3.24` | `alpine` | OpenRC, `apk` |
+| `create_incus_alpine.sh` | `images:alpine/3.25` | `alpine` | OpenRC, `apk` |
 | `create_incus_debian13.sh` | `images:debian/13` | `debian` | systemd, `apt` |
 | `create_incus_ubuntu2404.sh` | `images:ubuntu/24.04` | `ubuntu` | come Debian; toglie il `sudo` senza password che l'immagine dà a `ubuntu` (`/etc/sudoers.d/90-incus`) |
 | `create_incus_ubuntu2604.sh` | `images:ubuntu/26.04` | `ubuntu` | come sopra |
@@ -298,13 +298,13 @@ Tutte con un default in testata, sovrascrivibili dall'ambiente.
 
 ### Docker annidato su Alpine
 
-OpenRC lascia tutti i processi nel cgroup radice dell'istanza, che quindi non può delegare i controller ai cgroup di Docker (`docker run -m` falliva con *memory.max: no such file*). Lo script Alpine installa il servizio OpenRC `cgroup-delegate` (prima di `docker`, al boot) che sposta i processi in `/sys/fs/cgroup/init.scope` (il nome conta: lxcfs toglie quel suffisso quando legge l'uso dell'istanza; con `init` `free`/`top`/`htop` mostravano 0 usati) e abilita i controller: con questo `-m 100m` e `--cpus 0.5` funzionano, anche dopo un riavvio dell'istanza. Su Debian lo fa systemd.
+OpenRC lascia tutti i processi nel cgroup radice dell'istanza, che quindi non può delegare i controller ai cgroup di Docker (`docker run -m` falliva con *memory.max: no such file*). Lo script Alpine installa il servizio OpenRC `cgroup-delegate` (prima di `docker`, al boot) che sposta i processi in `/sys/fs/cgroup/init.scope` (il nome conta: lxcfs toglie quel suffisso quando legge l'uso dell'istanza; con `init` `free`/`top`/`htop` mostravano 0 usati) e abilita i controller (il PID 1 sempre, esplicitamente: da Alpine 3.25 OpenRC 0.64 lo tiene in `/openrc` e i servizi in `openrc.<nome>`, quindi lxcfs e l'intercettazione di `sysinfo()` leggevano `/openrc`: busybox `free` mostrava la RAM dell'host e 0 usati): con questo `-m 100m` e `--cpus 0.5` funzionano, anche dopo un riavvio dell'istanza. Su Debian lo fa systemd.
 
 ### Verifica eseguita
 
 `tests/templates.sh IMAGE [alpine|debian13|ubuntu2404|ubuntu2604|fedora ...]` (`just templates-incus TAG [template...]`) avvia l'immagine su bind mount nuovi, lancia ogni script con i suoi default (più `INSTANCE_SWAP=1GiB`), verifica, riavvia l'istanza e ripete i controlli. Serve internet (immagini delle istanze, pacchetti, repository Docker, rclone), quindi **non** fa parte della pipeline di release, il cui smoke test non usa registry. `SCRIPTS_DIR=scripts` prova gli script del working tree (compreso `terraform/`) invece di quelli nell'immagine; `TPL_ENV="DOCKER_SOURCE=distro"` aggiunge impostazioni a ogni esecuzione degli script. `MODE=tofu` (`just templates-incus-tofu`) crea le istanze con il template OpenTofu invece che con gli script (impostazioni come `TF_VAR_*`) e ripete tutti i controlli.
 
-| Verifica (tutte OK su ciascun template) | Alpine 3.24 | Debian 13 | Ubuntu 24.04 | Ubuntu 26.04 | Fedora 45 |
+| Verifica (tutte OK su ciascun template) | Alpine 3.25 | Debian 13 | Ubuntu 24.04 | Ubuntu 26.04 | Fedora 45 |
 |---|---|---|---|---|---|
 | creazione e provisioning da zero | 19–25 s | 26–29 s | 37–43 s | 37–40 s | 43–160 s (dnf) |
 | la riga finale dello script riporta l'IP dell'istanza | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -511,7 +511,7 @@ La correzione è `instance_privileged = false` (o `procps-ng`) più `incus resta
 
 ### Problemi già risolti
 
-- **`top`/`htop` con 0 usati su Alpine con Docker.** lxcfs calcola l'uso dal cgroup del PID 1 e toglie solo il suffisso `init.scope`. Il servizio OpenRC `cgroup-delegate` spostava i processi in `/init`, quindi lxcfs leggeva un cgroup vuoto e `MemFree` era uguale a `MemTotal`, mentre il limite (2 GiB) era giusto. Ora li sposta in `init.scope`.
+- **`top`/`htop` con 0 usati su Alpine con Docker.** lxcfs calcola l'uso dal cgroup del PID 1 e toglie solo il suffisso `init.scope`. Il servizio OpenRC `cgroup-delegate` spostava i processi in `/init`, quindi lxcfs leggeva un cgroup vuoto e `MemFree` era uguale a `MemTotal`, mentre il limite (2 GiB) era giusto. Ora li sposta in `init.scope`. Su Alpine 3.25 (OpenRC 0.64, PID 1 in `/openrc`) lo stesso sintomo più `free` con la RAM dell'host: il servizio ora sposta sempre anche il PID 1.
 - **`free` di busybox con la RAM dell'host** nelle istanze non privilegiate: gli script e il template impostano `security.syscalls.intercept.sysinfo=true` (parte di `INSTANCE_INTERCEPT`).
 
 ### Verifiche eseguite
@@ -622,6 +622,7 @@ Host: Linux 7.0, cgroup v2, Docker. Immagine con Incus 7.5.1, due istanze (`a1` 
 | 64 | Fedora con `INSTALL_NET_TOOLS=false` su un host senza `CONFIG_IP_NF_RAW` | prima: ogni `docker run` nell'istanza falliva (`can't initialize iptables table 'raw'`, Docker su iptables-legacy); ora `iptables-nft` sempre con Docker, OK (bug 25) |
 | 65 | 10 istanze Debian 13 con Docker, 25–30 container annidati ciascuna, host con i limiti di default (`fs.inotify.max_user_instances=128`, `kernel.keys.maxkeys=200`) | prima: dalla 5ª istanza in poi systemd muore al boot (*Too many open files*), al 200° container annidato *unable to join session keyring*; con i limiti alzati dall'entrypoint 10/10 istanze `RUNNING`, 30/30 container annidati per istanza (bug 27) |
 | 66 | **Fedora 45** (`images:fedora/45`, default di `create_incus_fedora.sh` e del template OpenTofu da v1.5.1): `tests/templates.sh` e `MODE=tofu tests/templates.sh` con il template `fedora` sull'immagine `1.5.1` (tutta la tabella *Verifica eseguita*, swap sotto pressione inclusa) | OK in entrambi i modi, ~4 min totali |
+| 67 | **Alpine 3.25** (build dell'immagine su `alpine:3.25`, Go 1.27.4, Incus 7.7.0, lxc 7.0.0, lxcfs 6.0.1; UI `0d7e377`; template `images:alpine/3.25`): `tests/smoke.incus.sh`, `tests/templates.sh` e `MODE=tofu` su tutti e cinque i template, `tests/nested.incus.sh` alpine e debian13 | prima del fix: `free: Mem total is not the 2GiB limit` su Alpine 3.25 (OpenRC 0.64 tiene il PID 1 in `/openrc`); con `cgroup-delegate` che sposta sempre il PID 1: tutto OK |
 
 ### Bug trovati dai test (e corretti)
 

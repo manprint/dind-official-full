@@ -277,7 +277,7 @@ cd ~/web                                          # la copia, con il terraform.t
 rm -f terraform.tfstate terraform.tfstate.backup  # solo se sono rotti/persi
 tofu init
 tofu apply -target=terraform_data.guest           # 1. l'impronta del guest, prima dell'istanza
-tofu import incus_instance.this "NOME,image=images:alpine/3.24"   # 2. l'istanza, con la sua immagine
+tofu import incus_instance.this "NOME,image=images:alpine/3.25"   # 2. l'istanza, con la sua immagine
 tofu plan                                         # 3. deve dire: 1 to change, 0 to destroy (exec)
 tofu apply                                        # 4. registra exec; il provisioning NON gira di nuovo
 tofu plan                                         # 5. No changes
@@ -302,7 +302,7 @@ cp -r ~/web ~/web2 && cd ~/web2 && rm -f terraform.tfstate*
 # terraform.tfvars: instance_name = "web2", e un altro instance_ipv4 / instance_ssh_publish_port se usati
 tofu init
 tofu apply -target=terraform_data.guest
-tofu import incus_instance.this "web2,image=images:alpine/3.24"
+tofu import incus_instance.this "web2,image=images:alpine/3.25"
 tofu apply                                             # IP/porta nuovi (+ exec): avvia anche l'istanza
 incus exec web2 -- sh -c 'echo web2 > /etc/hostname; hostname web2'
 tofu apply -refresh-only                               # uscite con l'IP nuovo

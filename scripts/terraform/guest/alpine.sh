@@ -144,7 +144,8 @@ start() {
 	mkdir -p "$root/init.scope"
 	tries=0
 	while [ "$tries" -lt 25 ]; do
-		for pid in $(cat "$root/cgroup.procs"); do
+		# PID 1 explicitly: OpenRC >= 0.64 keeps it in /openrc, not in the root cgroup
+		for pid in 1 $(cat "$root/cgroup.procs"); do
 			echo "$pid" >"$root/init.scope/cgroup.procs" 2>/dev/null || true
 		done
 		ok=true

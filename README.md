@@ -1,6 +1,6 @@
 # dind-env
 
-`docker:29.10.1-dind` + toolchain di sviluppo. `dockerd` resta root (comportamento DinD); la sessione parte come `alpine` (uid/gid 1000).
+`docker:29.10.2-dind` + toolchain di sviluppo. `dockerd` resta root (comportamento DinD); la sessione parte come `alpine` (uid/gid 1000).
 
 Immagini multi-arch `linux/amd64` + `linux/arm64` su GHCR. Funzionano nativamente su Linux, macOS e Windows con Docker Desktop, OrbStack o WSL2. La variante Incus ([sotto](#variante-incus)) richiede un host Linux con cgroup v2 e `/dev/fuse`: su Docker Desktop, OrbStack o WSL2 non è stata provata.
 
@@ -211,6 +211,8 @@ tests/smoke.sh dind-test 3
 
 Avvio, tini, `DIND_DNS` (voci IPv4 e IPv6 non valide scartate, le altre passate a `dockerd`), `DOCKER_DAEMON_INTERNAL_BIP`, dotfile, `HOME` e prompt, lock sul data-root, scadenza di 45 s con un daemon che non risponde, `docker stop`, chiave TLS corrotta, 3 cicli di `docker kill`/`docker start`, doppio SIGTERM, crash di `dockerd`, `kill -9` del PID 1 dall'host con la restart policy, ricreazione del container sugli stessi volumi. Richiede `--privileged`, non scarica immagini, rimuove tutto ciò che crea. La pipeline di release lo esegue su ogni immagine (`tests/smoke.incus.sh` per quella Incus) prima di pubblicarne i tag.
 
+La pipeline scansiona anche ogni digest con Trivy: conserva un report JSON HIGH/CRITICAL per variante e architettura, e blocca la release in presenza di segnalazioni CRITICAL o se la scansione fallisce. Le HIGH restano nel report senza bloccare la release. Lo scanner non rileva necessariamente tutti gli advisory: controllare anche quelli dei componenti upstream.
+
 Smoke test della variante Incus: `tests/smoke.incus.sh IMAGE [CYCLES]` (`just smoke-incus TAG`). Richiede un host con cgroup v2, `/dev/fuse` e `--cap-add ALL`; il crash test (SIGKILL al PID 1 dall'host) usa anche `--privileged`, come lo smoke Docker.
 
 ## Note
@@ -231,7 +233,7 @@ La versione minimal mantiene la logica DinD, l'utente `alpine`, sudo, rclone, fu
 
 ## Variante Incus
 
-L'immagine `ghcr.io/manprint/dind-official-full-incus` esegue **Incus 7.7.0** al posto di `dockerd`: il container ospita container di sistema (Alpine, Debian, Ubuntu, Fedora…), con una web UI e un'API per OpenTofu/Terraform. Docker non gira nel container, ma si può installare dentro ogni istanza. Le sezioni *Variabili*, *Più istanze*, *Lock* e *Resilienza* di questo documento riguardano la variante Docker: per Incus valgono [README_INCUS.md](README_INCUS.md) e i suoi *Limiti invalicabili*.
+L'immagine `ghcr.io/manprint/dind-official-full-incus` esegue **Incus 7.8.0** al posto di `dockerd`: il container ospita container di sistema (Alpine, Debian, Ubuntu, Fedora…), con una web UI e un'API per OpenTofu/Terraform. Docker non gira nel container, ma si può installare dentro ogni istanza. Le sezioni *Variabili*, *Più istanze*, *Lock* e *Resilienza* di questo documento riguardano la variante Docker: per Incus valgono [README_INCUS.md](README_INCUS.md) e i suoi *Limiti invalicabili*.
 
 ```bash
 docker compose -f docker-compose.incus.yml up -d

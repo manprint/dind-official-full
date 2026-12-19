@@ -16,6 +16,8 @@ concurrency:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
+  # Multi-arch index digest. Dependabot does not update this pin; bump by hand.
+  TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
 
 jobs:
   prepare:
@@ -61,8 +63,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: shellcheck
-        run: shellcheck entrypoint.sh entrypoint.minimal.sh entrypoint.incus.sh tests/smoke.sh tests/smoke.incus.sh tests/terraform.sh tests/templates.sh tests/nested.incus.sh scripts/create_incus_alpine.sh scripts/create_incus_debian13.sh scripts/create_incus_ubuntu2404.sh scripts/create_incus_ubuntu2604.sh scripts/create_incus_fedora.sh scripts/terraform/guest/*.sh
+        run: shellcheck entrypoint.sh entrypoint.minimal.sh entrypoint.incus.sh tests/smoke.sh tests/smoke.incus.sh tests/terraform.sh tests/templates.sh tests/nested.incus.sh tests/trivy-report.sh scripts/check-trivy-report.sh scripts/create_incus_alpine.sh scripts/create_incus_debian13.sh scripts/create_incus_ubuntu2404.sh scripts/create_incus_ubuntu2604.sh scripts/create_incus_fedora.sh scripts/terraform/guest/*.sh
 
+      - name: Test vulnerability report gate
+        run: bash tests/trivy-report.sh
 
       - name: Compose files
         run: |
@@ -197,7 +201,7 @@ jobs:
           retention-days: 1
 
   # The exact digest that would be tagged, on its native runner. Nothing is
-  # tagged unless all ten pass.
+  # tagged unless all six scans and smoke tests pass.
   smoke:
     name: smoke-${{ matrix.variant }}-${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
@@ -260,11 +264,43 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Smoke test
+      - name: Pull image by digest
+        id: image
         run: |
           image="${IMAGE_LC}@sha256:$(ls "${{ runner.temp }}/digests")"
           docker pull "$image"
-          bash ${{ matrix.script }} "$image" 3
+          echo "ref=$image" >> "$GITHUB_OUTPUT"
+
+      # Scan the exact digest on each native architecture. Keep HIGH findings
+      # visible without blocking; CRITICAL findings block after report upload.
+      - name: Scan image for vulnerabilities
+        env:
+          IMAGE_REF: ${{ steps.image.outputs.ref }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/trivy-report"
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${RUNNER_TEMP}/trivy-report:/report" \
+            "$TRIVY_IMAGE" image --image-src docker --scanners vuln \
+            --severity HIGH,CRITICAL --format json --output /report/trivy.json "$IMAGE_REF"
+
+      - name: Upload vulnerability report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-${{ matrix.variant }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/trivy-report/trivy.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Check vulnerability report
+        env:
+          IMAGE_REF: ${{ steps.image.outputs.ref }}
+        run: sh scripts/check-trivy-report.sh "${RUNNER_TEMP}/trivy-report/trivy.json" "$IMAGE_REF"
+
+      - name: Smoke test
+        env:
+          IMAGE_REF: ${{ steps.image.outputs.ref }}
+        run: bash ${{ matrix.script }} "$IMAGE_REF" 3
 
 
   merge:
@@ -386,7 +422,7 @@ jobs:
           PY
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           generate_release_notes: true
           make_latest: ${{ needs.prepare.outputs.latest }}

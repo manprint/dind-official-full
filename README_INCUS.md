@@ -1,15 +1,15 @@
 # Incus-in-Docker
 
-Variante dell'immagine che al posto di Docker esegue **Incus 7.7.0** (container di sistema, niente VM) dentro un container Docker: `Dockerfile.incus`, `entrypoint.incus.sh`, `docker-compose.incus.yml`, `tests/smoke.incus.sh`, `tests/templates.sh`. Rilasciata dalla stessa pipeline delle altre varianti.
+Variante dell'immagine che al posto di Docker esegue **Incus 7.8.0** (container di sistema, niente VM) dentro un container Docker: `Dockerfile.incus`, `entrypoint.incus.sh`, `docker-compose.incus.yml`, `tests/smoke.incus.sh`, `tests/templates.sh`. Rilasciata dalla stessa pipeline delle altre varianti.
 
-- Daemon `incusd` compilato dai sorgenti (7.7.0; Alpine 3.25 pacchettizza solo la 7.0.2 LTS), client `incus`, `fuidshift`.
+- Daemon `incusd` compilato dai sorgenti (7.8.0; Alpine 3.25 pacchettizza solo la 7.0.2 LTS), client `incus`, `fuidshift`.
 - **Client web ufficiale** (`incus-ui-canonical`), servito dal daemon su `https://HOST:8443/ui/` e, **senza nessun certificato nel browser**, su `http://HOST:8080/` tramite un proxy interno.
 - **API esposta** su 8443 (TLS, solo certificati client fidati): usabile da OpenTofu/Terraform.
 - Preseed al primo avvio: pool di storage `default`, bridge `incusbr0`, profilo `default`.
 - Stessa base della variante minimal: utente `alpine` + sudo, rclone, fuse, dotfile con prompt `alpine@host(env)(branch)`, `DIND_ENVIRONMENT_NAME`.
 - Nessun Docker dentro l'immagine (Docker si installa *dentro* le istanze, vedi sotto).
 - **Template per creare istanze** (Alpine 3.25, Debian 13, Ubuntu 24.04 e 26.04, Fedora 45) già pronte per lo sviluppo (utente, ssh, Docker, rclone/fuse, locale e tastiera italiani) in `/opt/incus-template/`: script bash e, in `terraform/`, lo stesso come template OpenTofu/Terraform. Vedi la sezione dedicata.
-- **OpenTofu 1.13.11** (`tofu`, con il completamento bash) e il provider `lxc/incus` 1.2.1 già installato: `tofu init` funziona offline.
+- **OpenTofu 1.13.12** (`tofu`, con il completamento bash) e il provider `lxc/incus` 1.2.1 già installato: `tofu init` funziona offline.
 
 Guide operative, con tutte le impostazioni, le modifiche dopo la creazione e backup/restore delle istanze: **[incus_by_script.md](incus_by_script.md)** (script bash) e **[incus_by_terraform.md](incus_by_terraform.md)** (OpenTofu/Terraform).
 
@@ -122,7 +122,7 @@ resource "incus_instance" "web" {
 }
 ```
 
-- **OpenTofu dentro il container**: `tofu` (OpenTofu 1.13.11) è nell'immagine. Il provider `lxc/incus` 1.2.1 sta nel mirror locale implicito `/usr/share/terraform/plugins`, quindi `tofu init` lo collega senza scaricare nulla (provato con `--network none`). Lì il provider usa la configurazione del client `incus` e il socket locale, come gli script, senza token né certificati. Per istanze già configurate c'è il template `/opt/incus-template/terraform` (v. *Template per creare istanze*).
+- **OpenTofu dentro il container**: `tofu` (OpenTofu 1.13.12) è nell'immagine. Il provider `lxc/incus` 1.2.1 sta nel mirror locale implicito `/usr/share/terraform/plugins`, quindi `tofu init` lo collega senza scaricare nulla (provato con `--network none`). Lì il provider usa la configurazione del client `incus` e il socket locale, come gli script, senza token né certificati. Per istanze già configurate c'è il template `/opt/incus-template/terraform` (v. *Template per creare istanze*).
 
 ## Come lanciare i container, e con quali capability
 
@@ -623,6 +623,7 @@ Host: Linux 7.0, cgroup v2, Docker. Immagine con Incus 7.5.1, due istanze (`a1` 
 | 65 | 10 istanze Debian 13 con Docker, 25–30 container annidati ciascuna, host con i limiti di default (`fs.inotify.max_user_instances=128`, `kernel.keys.maxkeys=200`) | prima: dalla 5ª istanza in poi systemd muore al boot (*Too many open files*), al 200° container annidato *unable to join session keyring*; con i limiti alzati dall'entrypoint 10/10 istanze `RUNNING`, 30/30 container annidati per istanza (bug 27) |
 | 66 | **Fedora 45** (`images:fedora/45`, default di `create_incus_fedora.sh` e del template OpenTofu da v1.5.1): `tests/templates.sh` e `MODE=tofu tests/templates.sh` con il template `fedora` sull'immagine `1.5.1` (tutta la tabella *Verifica eseguita*, swap sotto pressione inclusa) | OK in entrambi i modi, ~4 min totali |
 | 67 | **Alpine 3.25** (build dell'immagine su `alpine:3.25`, Go 1.27.4, Incus 7.7.0, lxc 7.0.0, lxcfs 6.0.1; UI `0d7e377`; template `images:alpine/3.25`): `tests/smoke.incus.sh`, `tests/templates.sh` e `MODE=tofu` su tutti e cinque i template, `tests/nested.incus.sh` alpine e debian13 | prima del fix: `free: Mem total is not the 2GiB limit` su Alpine 3.25 (OpenRC 0.64 tiene il PID 1 in `/openrc`); con `cgroup-delegate` che sposta sempre il PID 1: tutto OK |
+| 68 | **Incus 7.8.0**, OpenTofu 1.13.12 e UI `2ac4a0a`: build e `tests/smoke.incus.sh` su amd64, un ciclo di kill | OK; inclusi 53 test OpenTofu, proxy UI e ripartenza dopo crash. Template estesi e arm64 non provati in questa verifica |
 
 ### Bug trovati dai test (e corretti)
 

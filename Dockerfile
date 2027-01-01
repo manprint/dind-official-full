@@ -85,7 +85,7 @@ RUN set -eux; \
 	# misses them fails here instead of shipping a broken JAVA_HOME.
 	"$JAVA_HOME/bin/javac" -version; \
 	python3 -m venv /opt/venv; \
-	/opt/venv/bin/pip install --upgrade pip setuptools wheel; \
+	/opt/venv/bin/pip install --no-cache-dir --upgrade pip setuptools wheel; \
 	ln -sf /usr/share/zoneinfo/Europe/Rome /etc/localtime; \
 	echo "Europe/Rome" > /etc/timezone; \
 	touch /etc/fuse.conf; \
@@ -141,7 +141,9 @@ RUN set -eux; \
 	rm -f /home/alpine/.pm2/*.sock /home/alpine/.pm2/pm2.pid; \
 	mkdir -p /etc/skel; \
 	cp -a /home/alpine/.pm2 /etc/skel/.pm2; \
-	rm -rf /root/.npm /root/.pm2 /tmp/*
+	# npm caches of the global install (root) and of `pm2 install` (alpine):
+	# the latter would also be copied into every fresh named home volume.
+	rm -rf /root/.npm /root/.pm2 /root/.cache /home/alpine/.npm /tmp/*
 
 COPY bashrc /etc/skel/.bashrc
 COPY bash_aliases /etc/skel/.bash_aliases

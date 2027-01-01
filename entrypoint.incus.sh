@@ -146,7 +146,10 @@ alpine_env() {
 	export USER=alpine
 	export LOGNAME=alpine
 	export SHELL=/bin/bash
-	cd /home/alpine
+	# Not fatal under set -e: a home alpine cannot enter (a bind mount owned by
+	# another uid that root could not chown) would otherwise end PID 1 with the
+	# daemon still running.
+	cd /home/alpine 2>/dev/null || cd /
 }
 
 # Replaces the current process. Only for the dispatch path that runs a command

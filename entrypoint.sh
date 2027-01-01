@@ -213,7 +213,10 @@ alpine_env() {
 	export USER=alpine
 	export LOGNAME=alpine
 	export SHELL=/bin/bash
-	cd /home/alpine
+	# Not fatal under set -e: a home alpine cannot enter (a bind mount owned by
+	# another uid that root could not chown) would otherwise end PID 1 with the
+	# daemon still running.
+	cd /home/alpine 2>/dev/null || cd /
 }
 
 # Replaces the current process. Only for the dispatch paths that run a command
@@ -237,7 +240,8 @@ run_as_alpine_child() {
 }
 
 # dockerd runs as root behind sudo, so $DOCKERD_PID is only the forked helper
-# shell and an unprivileged kill against it fails with EPERM. Signal the daemon
+# shell (alpine's, three levels above dockerd: shell, sudo, docker-init): a kill
+# against it would end that shell and leave dockerd running. Signal the daemon
 # itself by pidfile, escalating through sudo.
 #
 # Exactly one SIGTERM: dockerd abandons its graceful shutdown on the 4th

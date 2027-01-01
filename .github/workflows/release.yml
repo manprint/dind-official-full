@@ -407,8 +407,10 @@ jobs:
               if line.startswith("    build:"):
                 skip = True
                 continue
+              # The block ends at the next non-blank line indented 4 spaces or
+              # less (the next service key, or a top-level section).
               if skip:
-                if line.startswith("    ") and not line.startswith("      "):
+                if line.strip() and not line.startswith("     "):
                   skip = False
                 else:
                   continue
@@ -422,7 +424,7 @@ jobs:
           PY
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           generate_release_notes: true
           make_latest: ${{ needs.prepare.outputs.latest }}
